@@ -225,7 +225,8 @@ void builder::write_media(const node &n)
 	{
 		html_stream << "<img" << class_attr << " src=\"" << base_url_static_files << filename << "\" alt=\"" << filename << "\"/>";
 	}
-	else if (is_audio(filename))
+	// Ogg can carry either audio or video. Respect an explicit [video] tag.
+	else if (is_audio(filename) && !(n.tag_name == "video" && is_video(filename)))
 	{
 		if (audio_found)
 		{
