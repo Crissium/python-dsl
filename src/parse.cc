@@ -65,34 +65,88 @@ std::string node::to_xml() const
 	}
 }
 
-const std::regex dom::re_brackets_blocks(R"(\{\{[^}]*\}\})");
-const std::regex dom::re_trn_trs_tags(R"(\[(/?)(\!?)tr[ns]\])");
-const std::regex dom::re_lang_open(R"(\[lang[^\]]*\])");
-const std::regex dom::re_lang_close(R"(\[/lang\])");
-const std::regex dom::re_com_tags(R"(\[(/?)com\])");
-const std::regex dom::re_t_tags(R"(\[(/?)t\])");
-const std::regex dom::re_asterisk_tags(R"(\[(/?)\*\])");
+static const char *const trn_trs_tags[] = {
+	"[trn]", "[trs]", "[/trn]", "[/trs]",
+	"[!trn]", "[!trs]", "[/!trn]", "[/!trs]"};
+static const char *const lang_close_tags[] = {"[/lang]"};
+static const char *const com_tags[] = {"[com]", "[/com]"};
+static const char *const t_tags[] = {"[t]", "[/t]"};
+static const char *const asterisk_tags[] = {"[*]", "[/*]"};
+
+static std::string remove_brace_blocks(const std::string &text)
+{
+	std::string result;
+	result.reserve(text.size());
+
+	std::size_t position = 0;
+	while (position < text.size())
+	{
+		const std::size_t open = text.find("{{", position);
+		if (open == std::string::npos)
+			break;
+
+		const std::size_t close = text.find('}', open + 2);
+		if (close != std::string::npos && close + 1 < text.size() && text[close + 1] == '}')
+		{
+			result.append(text, position, open - position);
+			position = close + 2;
+		}
+		else
+		{
+			const std::size_t next = close == std::string::npos ? text.size() : close + 1;
+			result.append(text, position, next - position);
+			position = next;
+		}
+	}
+	result.append(text, position, std::string::npos);
+	return result;
+}
+
+template <std::size_t N>
+static std::string remove_tags(const std::string &text, const char *const (&tags)[N])
+{
+	std::string result;
+	result.reserve(text.size());
+
+	std::size_t position = 0;
+	while (position < text.size())
+	{
+		const std::size_t bracket = text.find('[', position);
+		if (bracket == std::string::npos)
+			break;
+
+		result.append(text, position, bracket - position);
+		std::size_t skip = 0;
+		for (const char *tag : tags)
+		{
+			const std::size_t len = std::char_traits<char>::length(tag);
+			if (text.compare(bracket, len, tag) == 0)
+			{
+				skip = len;
+				break;
+			}
+		}
+		if (skip)
+			position = bracket + skip;
+		else
+		{
+			result.push_back('[');
+			position = bracket + 1;
+		}
+	}
+	result.append(text, position, std::string::npos);
+	return result;
+}
 
 std::string dom::remove_unwanted_tags(const std::string &dsl_text)
 {
-	// Remove {{...}} blocks
-	std::string text = std::regex_replace(dsl_text, re_brackets_blocks, "");
+	std::string text = remove_brace_blocks(dsl_text);
 
-	// Remove trn/trs tags
-	text = std::regex_replace(text, re_trn_trs_tags, "");
-
-	// Remove lang tags
-	// text = std::regex_replace(text, re_lang_open, "");
-	text = std::regex_replace(text, re_lang_close, "");
-
-	// Remove com tags
-	text = std::regex_replace(text, re_com_tags, "");
-
-	// Remove t tags
-	text = std::regex_replace(text, re_t_tags, "");
-
-	// Remove * tags
-	text = std::regex_replace(text, re_asterisk_tags, "");
+	text = remove_tags(text, trn_trs_tags);
+	text = remove_tags(text, lang_close_tags);
+	text = remove_tags(text, com_tags);
+	text = remove_tags(text, t_tags);
+	text = remove_tags(text, asterisk_tags);
 
 	return text;
 }

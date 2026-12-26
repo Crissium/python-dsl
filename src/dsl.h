@@ -3,7 +3,6 @@
 #include <array>
 #include <sstream>
 #include <string>
-#include <regex>
 #include <vector>
 
 void ltrim(std::string &s);
@@ -51,13 +50,6 @@ struct node : public std::vector<node>
 class dom
 {
 private:
-	static const std::regex re_brackets_blocks;
-	static const std::regex re_trn_trs_tags;
-	static const std::regex re_lang_open;
-	static const std::regex re_lang_close;
-	static const std::regex re_com_tags;
-	static const std::regex re_t_tags;		  // transcription
-	static const std::regex re_asterisk_tags; // secondary/optional
 	static std::string remove_unwanted_tags(const std::string &dsl_text);
 
 	static std::string preprocess(const std::string &dsl_text);
