@@ -9,23 +9,30 @@ std::pair<std::string, std::vector<std::string>> to_html(const std::string &dsl,
 	return std::make_pair(html, b.resources_name);
 }
 
-static PyObject *to_html_wrapper(PyObject *self, PyObject *args)
+static PyObject *to_html_wrapper(PyObject *self, PyObject *args, PyObject *kwargs)
 {
+	static const char *keywords[] = {"dsl", "base_url_static_files", "base_url_lookup", "stylesheet", NULL};
+
 	const char *dsl;
 	const char *base_url_static_files;
 	const char *base_url_lookup;
+	const char *stylesheet = default_stylesheet; // NULL if None is passed
 
-	if (!PyArg_ParseTuple(args, "sss", &dsl, &base_url_static_files, &base_url_lookup))
+	if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sss|z", const_cast<char **>(keywords), &dsl, &base_url_static_files, &base_url_lookup, &stylesheet))
 	{
 		return NULL;
 	}
 
 	builder b(base_url_static_files, base_url_lookup);
 	std::string html;
+	if (stylesheet && *stylesheet)
+	{
+		html = std::string("<style>\n") + stylesheet + "</style>";
+	}
 
 	Py_BEGIN_ALLOW_THREADS
 		dom tree(dsl);
-		html = b.get_html(tree.root);
+		html += b.get_html(tree.root);
 	Py_END_ALLOW_THREADS
 
 		PyObject *html_str = PyUnicode_DecodeUTF8(html.c_str(), html.length(), "strict");
@@ -46,7 +53,7 @@ static PyObject *to_html_wrapper(PyObject *self, PyObject *args)
 }
 
 static PyMethodDef DSLMethods[] = {
-	{"to_html", to_html_wrapper, METH_VARARGS, "Convert DSL to HTML"},
+	{"to_html", (PyCFunction)(void (*)(void))to_html_wrapper, METH_VARARGS | METH_KEYWORDS, "Convert DSL to HTML"},
 	{NULL, NULL, 0, NULL}};
 
 static struct PyModuleDef dslmodule = {
@@ -58,5 +65,11 @@ static struct PyModuleDef dslmodule = {
 
 PyMODINIT_FUNC PyInit_dsl(void)
 {
-	return PyModule_Create(&dslmodule);
+	PyObject *module = PyModule_Create(&dslmodule);
+	if (module && PyModule_AddStringConstant(module, "DEFAULT_STYLESHEET", default_stylesheet) < 0)
+	{
+		Py_DECREF(module);
+		return NULL;
+	}
+	return module;
 }

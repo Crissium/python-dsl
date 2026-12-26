@@ -141,35 +141,35 @@ void builder::write_text(const node &n)
 
 void builder::write_b(const node &n)
 {
-	html_stream << "<b>";
+	html_stream << "<b class=\"dsl-b\">";
 	write_children(n);
 	html_stream << "</b>";
 }
 
 void builder::write_i(const node &n)
 {
-	html_stream << "<i>";
+	html_stream << "<i class=\"dsl-i\">";
 	write_children(n);
 	html_stream << "</i>";
 }
 
 void builder::write_u(const node &n)
 {
-	html_stream << "<u>";
+	html_stream << "<u class=\"dsl-u\">";
 	write_children(n);
 	html_stream << "</u>";
 }
 
 void builder::write_sub(const node &n)
 {
-	html_stream << "<sub>";
+	html_stream << "<sub class=\"dsl-sub\">";
 	write_children(n);
 	html_stream << "</sub>";
 }
 
 void builder::write_sup(const node &n)
 {
-	html_stream << "<sup>";
+	html_stream << "<sup class=\"dsl-sup\">";
 	write_children(n);
 	html_stream << "</sup>";
 }
@@ -181,11 +181,11 @@ void builder::write_colour(const node &n)
 
 	if (colour.empty())
 	{
-		html_stream << "<span style=\"color: darkgreen;\">";
+		html_stream << "<span class=\"dsl-c\">";
 	}
 	else
 	{
-		html_stream << "<span style=\"color: " << colour << ";\">";
+		html_stream << "<span class=\"dsl-c\" style=\"--dsl-color: " << html_escape(colour) << ";\">";
 	}
 
 	write_children(n);
@@ -194,22 +194,21 @@ void builder::write_colour(const node &n)
 
 void builder::write_m(const node &n)
 {
-	html_stream << "<div>";
+	html_stream << "<div class=\"dsl-m\">";
 	write_children(n);
 	html_stream << "</div>";
 }
 
 void builder::write_m_n(const node &n)
 {
-	int level = n.tag_name[1] - '0';
-	html_stream << "<div style=\"margin-left: " << std::to_string(level * 9) << "px;\">";
+	html_stream << "<div class=\"dsl-" << n.tag_name << "\">";
 	write_children(n);
 	html_stream << "</div>";
 }
 
 void builder::write_example(const node &n)
 {
-	html_stream << "<span style=\"color: grey;\">";
+	html_stream << "<span class=\"dsl-ex\">";
 	write_children(n);
 	html_stream << "</span>";
 }
@@ -220,62 +219,64 @@ void builder::write_media(const node &n)
 	trim(filename);
 	resources_name.push_back(filename);
 
+	const std::string class_attr = " class=\"dsl-" + n.tag_name + "\""; // [s] or [video]
+
 	if (is_image(filename))
 	{
-		html_stream << "<img src=\"" << base_url_static_files << filename << "\" alt=\"" << filename << "\"/>";
+		html_stream << "<img" << class_attr << " src=\"" << base_url_static_files << filename << "\" alt=\"" << filename << "\"/>";
 	}
 	else if (is_audio(filename))
 	{
 		if (audio_found)
 		{
-			html_stream << "<audio controls src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
+			html_stream << "<audio" << class_attr << " controls src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
 		}
 		else
 		{
-			html_stream << "<audio controls autoplay src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
+			html_stream << "<audio" << class_attr << " controls autoplay src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
 			audio_found = true;
 		}
 	}
 	else if (is_video(filename))
 	{
-		html_stream << "<video controls src=\"" << base_url_static_files << filename << "\">" << filename << "</video>";
+		html_stream << "<video" << class_attr << " controls src=\"" << base_url_static_files << filename << "\">" << filename << "</video>";
 	}
 	else
 	{
-		html_stream << "<a href=\"" << base_url_static_files << filename << "\">" << filename << "</a>";
+		html_stream << "<a" << class_attr << " href=\"" << base_url_static_files << filename << "\">" << filename << "</a>";
 	}
 }
 
 void builder::write_ref(const node &n)
 {
 	std::string headword = get_node_link(n);
-	html_stream << "<a href=\"" << base_url_lookup << headword << "\">" << headword << "</a>";
+	html_stream << "<a class=\"dsl-ref\" href=\"" << base_url_lookup << headword << "\">" << headword << "</a>";
 }
 
 void builder::write_url(const node &n)
 {
 	std::string url = get_node_link(n);
-	html_stream << "<a href=\"" << url << "\">" << url << "</a>";
+	html_stream << "<a class=\"dsl-url\" href=\"" << url << "\">" << url << "</a>";
 }
 
 void builder::write_p(const node &n)
 {
 	// See rule for dsl_p in GoldenDict's source code
-	html_stream << "<span style=\"color: green; font-style: italic;\">";
+	html_stream << "<span class=\"dsl-p\">";
 	write_children(n);
 	html_stream << "</span>";
 }
 
 void builder::write_br(const node &n)
 {
-	html_stream << "<br/>";
+	html_stream << "<br class=\"dsl-br\"/>";
 	// It won't hurt if we write children here
 	write_children(n);
 }
 
 void builder::write_unknown(const node &n)
 {
-	html_stream << "<span>";
+	html_stream << "<span class=\"dsl-" << html_escape(n.tag_name) << "\">";
 	write_children(n);
 	html_stream << "</span>";
 }

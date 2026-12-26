@@ -10,6 +10,8 @@ void rtrim(std::string &s);
 void trim(std::string &s);
 std::string html_escape(const std::string &s);
 
+extern const char *const default_stylesheet;
+
 struct node : public std::vector<node>
 {
 	bool is_tag; // false if it's a text node (leaf)
