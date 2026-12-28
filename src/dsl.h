@@ -95,6 +95,13 @@ private:
 
 	std::ostringstream html_stream;
 
+	std::string add_resource(const node &n);
+
+	bool try_write_image(const std::string &filename, const std::string &class_attr);
+	bool try_write_audio(const std::string &filename, const std::string &class_attr);
+	bool try_write_video(const std::string &filename, const std::string &class_attr);
+	void write_file_link(const std::string &filename, const std::string &class_attr);
+
 	void write_children(const node &n);
 
 	void node_to_html(const node &n);
@@ -109,7 +116,8 @@ private:
 	void write_m(const node &n);
 	void write_m_n(const node &n);
 	void write_example(const node &n);
-	void write_media(const node &n);
+	void write_s(const node &n);
+	void write_video(const node &n);
 	void write_ref(const node &n);
 	void write_url(const node &n);
 	void write_p(const node &n); // abbr

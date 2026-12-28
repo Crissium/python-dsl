@@ -213,37 +213,73 @@ void builder::write_example(const node &n)
 	html_stream << "</span>";
 }
 
-void builder::write_media(const node &n)
+std::string builder::add_resource(const node &n)
 {
 	std::string filename = n.to_string();
 	trim(filename);
 	resources_name.push_back(filename);
+	return filename;
+}
 
-	const std::string class_attr = " class=\"dsl-" + n.tag_name + "\""; // [s] or [video]
+bool builder::try_write_image(const std::string &filename, const std::string &class_attr)
+{
+	if (!is_image(filename))
+	{
+		return false;
+	}
 
-	if (is_image(filename))
+	html_stream << "<img" << class_attr << " src=\"" << base_url_static_files << filename << "\" alt=\"" << filename << "\"/>";
+	return true;
+}
+
+bool builder::try_write_audio(const std::string &filename, const std::string &class_attr)
+{
+	if (!is_audio(filename))
 	{
-		html_stream << "<img" << class_attr << " src=\"" << base_url_static_files << filename << "\" alt=\"" << filename << "\"/>";
+		return false;
 	}
-	else if (is_audio(filename))
+
+	html_stream << "<audio" << class_attr << " controls" << (audio_found ? "" : " autoplay") << " src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
+	audio_found = true;
+	return true;
+}
+
+bool builder::try_write_video(const std::string &filename, const std::string &class_attr)
+{
+	if (!is_video(filename))
 	{
-		if (audio_found)
-		{
-			html_stream << "<audio" << class_attr << " controls src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
-		}
-		else
-		{
-			html_stream << "<audio" << class_attr << " controls autoplay src=\"" << base_url_static_files << filename << "\">" << filename << "</audio>";
-			audio_found = true;
-		}
+		return false;
 	}
-	else if (is_video(filename))
+
+	html_stream << "<video" << class_attr << " controls src=\"" << base_url_static_files << filename << "\">" << filename << "</video>";
+	return true;
+}
+
+void builder::write_file_link(const std::string &filename, const std::string &class_attr)
+{
+	html_stream << "<a" << class_attr << " href=\"" << base_url_static_files << filename << "\">" << filename << "</a>";
+}
+
+void builder::write_s(const node &n)
+{
+	const std::string filename = add_resource(n);
+	const std::string class_attr = " class=\"dsl-s\"";
+
+	if (!(try_write_image(filename, class_attr) || try_write_audio(filename, class_attr) || try_write_video(filename, class_attr)))
 	{
-		html_stream << "<video" << class_attr << " controls src=\"" << base_url_static_files << filename << "\">" << filename << "</video>";
+		write_file_link(filename, class_attr);
 	}
-	else
+}
+
+void builder::write_video(const node &n)
+{
+	const std::string filename = add_resource(n);
+	const std::string class_attr = " class=\"dsl-video\"";
+
+	// Fallback to image and audio won't hurt
+	if (!(try_write_video(filename, class_attr) || try_write_image(filename, class_attr) || try_write_audio(filename, class_attr)))
 	{
-		html_stream << "<a" << class_attr << " href=\"" << base_url_static_files << filename << "\">" << filename << "</a>";
+		write_file_link(filename, class_attr);
 	}
 }
 
@@ -325,9 +361,13 @@ void builder::node_to_html(const node &n)
 		{
 			write_example(n);
 		}
-		else if (n.tag_name == "s" || n.tag_name == "video")
+		else if (n.tag_name == "s")
 		{
-			write_media(n);
+			write_s(n);
+		}
+		else if (n.tag_name == "video")
+		{
+			write_video(n);
 		}
 		else if (n.tag_name == "ref")
 		{
